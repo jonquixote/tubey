@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  n8n:
+    # Use the official n8n Docker image
+    image: n8nio/n8n
+    container_name: tubey_n8n
+    restart: unless-stopped
+    environment:
+      # Set your local timezone to ensure cron jobs run at the correct time
+      - GENERIC_TIMEZONE=America/Los_Angeles
+      # Automatically prune old execution data to save space
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=30 # Keep execution data for 30 days
+    volumes:
+      # Persists n8n data (workflows, credentials, etc.) on the host machine
+      - ./n8n/data:/home/node/.n8n
+      # Mounts the host's download folder into the container at /downloads
+      - ./downloads:/downloads
+    # This command runs on container startup. It installs yt-dlp inside the n8n
+    # container so it's available to the 'Execute Command' node.
+    # Note: For a more permanent solution, a custom Dockerfile would be ideal,
+    # but this method is simpler to start.
+    command: /bin/sh -c "apk add --no-cache python3 py3-pip && pip install yt-dlp && n8n start"
+    networks:
+      - internal
+
+  tubey-ui:
+    build: ./tubey-ui
+    container_name: tubey_ui
+    restart: unless-stopped
+    volumes:
+      - ./database:/app/database
+    environment:
+      - N8N_WEBHOOK_URL=http://n8n:5678/webhook/add-playlist
+    depends_on:
+      - n8n
+    networks:
+      - internal
+
+  nginx-proxy-manager:
+    image: 'jc21/nginx-proxy-manager:latest'
+    container_name: tubey_proxy
+    restart: unless-stopped
+    ports:
+      # These are the ports for the proxy manager interface
+      - '80:80'      # HTTP
+      - '443:443'    # HTTPS
+      - '81:81'      # Admin Web UI
+    volumes:
+      - ./proxy/data:/data
+      - ./proxy/letsencrypt:/etc/letsencrypt
+    networks:
+      - internal
+      - external
+
+networks:
+  internal:
+    internal: true
+  external:
+    internal: false

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Production builds
+dist/
+
+# Environment variables
+.env
+
+# n8n data (contains credentials)
+n8n/data/
+
+# Downloaded videos
+downloads/
+
+# Database
+database/
+
+# Proxy data
+proxy/
+
+# Backups
+backups/
+
+# Logs
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db
